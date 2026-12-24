@@ -1,6 +1,6 @@
 # Implementation phases and honest status
 
-Status describes source implementation and CI evidence, not a claim of device or backend verification.
+Status distinguishes source, CI, and schema checks from live device and end-to-end validation.
 
 | Phase | Source status | Verification / remaining limitation |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ On 2026-12-24, migrations `friendly_initial_schema`, `friendly_pairing_hardening
 
 ## CI evidence
 
-On 2026-12-24, commit `0400636` passed both the push run [`51590987766`](https://github.com/surafel5509-del/Friendly/actions/runs/51590987766) and pull-request run [`51591000616`](https://github.com/surafel5509-del/Friendly/actions/runs/51591000616). The jobs completed unit tests, debug APK assembly, and upload of the `friendly-debug-apk` artifact. The artifact was uploaded successfully; downloading it into this sandbox was blocked by the artifact blob network connection, so no local APK inspection is claimed.
+On 2026-12-24, commit `6917614` passed both the push run [`51598045587`](https://github.com/surafel5509-del/Friendly/actions/runs/51598045587) and pull-request run [`51598056348`](https://github.com/surafel5509-del/Friendly/actions/runs/51598056348). The jobs configured the public Supabase client settings, completed unit tests, assembled the debug APK, and uploaded the `friendly-debug-apk` artifact (artifact ID `17772964786`). The artifact was uploaded successfully; downloading it into this sandbox was blocked by the artifact blob network connection, so no local APK inspection is claimed.
 
 `python3 scripts/verify_source.py` also passed for 67 Kotlin files. That offline check does not replace Gradle, Android lint, Supabase integration, or physical-device testing.
 
