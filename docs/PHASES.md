@@ -1,6 +1,6 @@
 # Implementation phases and honest status
 
-Status distinguishes source, CI, and schema checks from live device and end-to-end validation.
+Status distinguishes source, CI, and schema checks from live device and end-to-end validation. The current [feasibility report](FEASIBILITY.md) records the stock-Android Provider-gateway blocker and the limited real-UDP STUN PoC; neither is a Provider-to-Receiver internet-sharing proof.
 
 | Phase | Source status | Verification / remaining limitation |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Status distinguishes source, CI, and schema checks from live device and end-to-e
 | 4. Pairing and signaling | Implemented in source and deployed isolated schema, including external-gateway invites, camera/gallery QR scanning, invite-link paste, and PNG/link sharing | Two-phone approval, live Realtime delivery, RLS, revocation, and physical-device sharing/scanning tests pending |
 | 5. Provider gateway | Stock-phone forwarding blocked; external gateway invite flow implemented | Full IP forwarding/NAT requires a privileged rooted gateway or separately operated gateway; no live gateway was tested |
 | 6. Receiver VPN and WireGuard | Implemented in source | Native tunnel, VPN consent, DNS/HTTPS/counters require physical-device validation |
-| 7. Direct P2P / ICE | STUN primitive only | Full ICE negotiation and data-plane validation are not complete |
+| 7. Direct P2P / ICE | STUN primitive plus a real loopback UDP STUN integration test | Full ICE negotiation, direct encrypted L3 data-plane validation, and physical-device testing are not complete |
 | 8. TURN relay | Allocation primitive, RFC long-term credential key, and deployed credential Edge Function | Function is active, but coturn `TURN_AUTH_SECRET`/`TURN_URLS` are not configured; relay bridge and fallback testing are incomplete |
 | 9. Monitoring and recovery | Counters, backoff, limits, WorkManager presence, and local/remote session ID separation implemented | Network switching, battery, and long-running tests pending |
 | 10. Real-device tests and release APK | Not performed | Requires two physical phones and a configured signing/backend environment |

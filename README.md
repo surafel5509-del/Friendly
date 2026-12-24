@@ -2,7 +2,7 @@
 
 A premium orange Android internet-sharing project built with Kotlin, Jetpack Compose, Material 3, MVVM, Coroutines/Flow, Hilt, Room, DataStore, WorkManager, Supabase, and the maintained WireGuard Android tunnel library.
 
-> **Engineering status:** this is a substantial source implementation, not a certified production VPN or release APK. Stock Android cannot provide rootless provider forwarding/NAT. Full ICE and TURN-carried tunnel fallback are not complete. See `docs/PHASES.md` and `docs/NETWORKING.md`; no fake connection or statistics are used.
+> **Engineering status:** this is a substantial source implementation, not a certified production VPN or release APK. Stock Android cannot provide rootless provider forwarding/NAT. Full ICE and TURN-carried tunnel fallback are not complete. See `docs/PHASES.md`, `docs/NETWORKING.md`, and `docs/FEASIBILITY.md`; no fake connection or statistics are used.
 
 ## Open in Android Studio
 

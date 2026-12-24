@@ -1,5 +1,7 @@
 # Networking architecture and verified scope
 
+See [FEASIBILITY.md](FEASIBILITY.md) for the current assessment, architecture decision, implementation gates, and the limited real-UDP STUN PoC. That PoC is not evidence of Provider internet sharing.
+
 ## What Android allows
 
 Android `VpnService` creates a local TUN interface and captures the local phone's traffic. It does **not** expose a supported rootless API to enable `net.ipv4.ip_forward`, install NAT rules, or forward another phone's packets through the provider phone's physical interface. A provider implementation therefore needs a privileged rooted gateway or a separately operated gateway. A TCP proxy is not full IP forwarding and is not represented as such here.
