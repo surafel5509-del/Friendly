@@ -25,6 +25,12 @@ Never put a Supabase service-role key, TURN shared secret, WireGuard private key
 
 The app deliberately separates a TUN interface, a WireGuard handshake, and verified internet connectivity. `CONNECTED` requires VPN-network DNS/HTTPS checks plus handshake and nonzero traffic counters. UDP/DNS is reported separately; QUIC is not certified.
 
+## Invite sharing and recovery
+
+The Connect screen supports camera QR scanning, gallery/file-image QR decoding, clipboard paste of a complete Friendly invite link, and sharing a generated invite as both a PNG QR image and its link. Image selection uses Android's content picker and does not request broad photo or storage permission. Uploaded images are decoded off the UI thread; unreadable images and non-Friendly QR contents produce actionable errors.
+
+These are source and CI-verified features. Physical-phone camera, gallery, share-sheet, Supabase approval, and two-phone VPN behavior still require device validation.
+
 ## Verification
 
 ```bash

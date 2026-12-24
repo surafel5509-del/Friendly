@@ -105,16 +105,20 @@ class ConnectViewModel @Inject constructor(
     fun decodeQrImage(uri: Uri) {
         _state.update { it.copy(loading = true, error = null, notice = null) }
         viewModelScope.launch {
-            val decoded = withContext(Dispatchers.IO) { QrImageDecoder(context).decode(uri) }
-            if (decoded == null) {
-                _state.update {
-                    it.copy(
-                        loading = false,
-                        error = "No readable Friendly QR code was found. Try a sharper image or crop the QR code."
-                    )
+            try {
+                val decoded = withContext(Dispatchers.IO) { QrImageDecoder(context).decode(uri) }
+                if (decoded == null) {
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            error = "No readable Friendly QR code was found. Try a sharper image or crop the QR code."
+                        )
+                    }
+                } else {
+                    scanInvite(decoded)
                 }
-            } else {
-                scanInvite(decoded)
+            } catch (error: Exception) {
+                _state.update { it.copy(loading = false, error = error.friendlyMessage()) }
             }
         }
     }

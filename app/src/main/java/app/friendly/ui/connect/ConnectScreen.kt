@@ -118,17 +118,18 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
                 SectionHeading("Connect to Internet", "Receiver mode")
                 Text("Scan a provider invite, upload its QR image, or paste the full invite link.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(modifier = Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { scanner.launch(ScanOptions()) }, modifier = Modifier.weight(1f)) {
+                    Button(onClick = { scanner.launch(ScanOptions()) }, enabled = !state.loading, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
                         Text("  Scan QR")
                     }
-                    OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { imagePicker.launch("image/*") }, enabled = !state.loading, modifier = Modifier.weight(1f)) {
                         Text("Upload QR")
                     }
                 }
                 Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = { viewModel.pasteInvite(clipboard.getText()?.text) },
+                        enabled = !state.loading,
                         modifier = Modifier.weight(1f)
                     ) { Text("Paste invite") }
                     OutlinedButton(onClick = { showJoinForm = !showJoinForm }, modifier = Modifier.weight(1f)) {
@@ -153,7 +154,7 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
                             clipboard.setText(AnnotatedString(invite.toUri()))
                         }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy invite link") }
                     }
-                    Button(onClick = viewModel::shareInvite, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Button(onClick = viewModel::shareInvite, enabled = !state.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                         Text("Share QR image")
                     }
                     Text("Sharing includes a PNG QR image and the invite link. The link expires after 10 minutes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))

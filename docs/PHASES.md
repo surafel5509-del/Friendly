@@ -7,7 +7,7 @@ Status distinguishes source, CI, and schema checks from live device and end-to-e
 | 1. Android project and orange design system | Implemented | GitHub CI compiled the app and assembled a debug APK; Compose rendering on a device is pending |
 | 2. Navigation, onboarding, local state | Implemented | Compose UI tests and device rendering pending |
 | 3. Supabase Auth, profiles, devices | Implemented, migrated, and connected to `my-ai-phone` | Schema, RLS, and least-privilege grants verified; email Auth is enabled, but live sign-in and two-user tests are pending |
-| 4. Pairing and signaling | Implemented in source and deployed isolated schema, including external-gateway invites | Two-phone approval, live Realtime delivery, RLS, and revocation integration tests pending |
+| 4. Pairing and signaling | Implemented in source and deployed isolated schema, including external-gateway invites, camera/gallery QR scanning, invite-link paste, and PNG/link sharing | Two-phone approval, live Realtime delivery, RLS, revocation, and physical-device sharing/scanning tests pending |
 | 5. Provider gateway | Stock-phone forwarding blocked; external gateway invite flow implemented | Full IP forwarding/NAT requires a privileged rooted gateway or separately operated gateway; no live gateway was tested |
 | 6. Receiver VPN and WireGuard | Implemented in source | Native tunnel, VPN consent, DNS/HTTPS/counters require physical-device validation |
 | 7. Direct P2P / ICE | STUN primitive only | Full ICE negotiation and data-plane validation are not complete |
@@ -21,8 +21,8 @@ On 2026-12-24, migrations `friendly_initial_schema`, `friendly_pairing_hardening
 
 ## CI evidence
 
-On 2026-12-24, commit `6917614` passed both the push run [`51598045587`](https://github.com/surafel5509-del/Friendly/actions/runs/51598045587) and pull-request run [`51598056348`](https://github.com/surafel5509-del/Friendly/actions/runs/51598056348). The jobs configured the public Supabase client settings, completed unit tests, assembled the debug APK, and uploaded the `friendly-debug-apk` artifact (artifact ID `17772964786`). The artifact was uploaded successfully; downloading it into this sandbox was blocked by the artifact blob network connection, so no local APK inspection is claimed.
+On 2026-12-24, commit `49317f9` passed both the push run [`51605370903`](https://github.com/surafel5509-del/Friendly/actions/runs/51605370903) and pull-request run [`51605377145`](https://github.com/surafel5509-del/Friendly/actions/runs/51605377145). The jobs configured the public Supabase client settings, completed unit tests, assembled the debug APK, and uploaded the `friendly-debug-apk` artifacts (push artifact ID `17775464083`; pull-request artifact ID `17775779841`). The artifacts were uploaded successfully; downloading them into this sandbox was not performed, so no local APK inspection is claimed.
 
-`python3 scripts/verify_source.py` also passed for 67 Kotlin files. That offline check does not replace Gradle, Android lint, Supabase integration, or physical-device testing.
+`python3 scripts/verify_source.py` also passed for 71 Kotlin files. That offline check does not replace Gradle, Android lint, Supabase integration, or physical-device testing. CI does not establish release readiness; physical-device and live backend validation remain pending.
 
 Run `./gradlew testDebugUnitTest assembleDebug` in Android Studio or CI, then `./gradlew connectedDebugAndroidTest` on a device. See `docs/NETWORKING.md` before interpreting any Connected state.
