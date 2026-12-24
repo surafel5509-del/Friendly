@@ -22,7 +22,17 @@ jobs:
           yes | sdkmanager --licenses > /dev/null
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Unit tests and debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace > /tmp/friendly-gradle.log 2>&1
+          status=$?
+          grep -E '^(e: |error:|FAILURE:|\* What went wrong:|Execution failed|Caused by:|Could not |Unresolved reference|Cannot access|Compilation error)' /tmp/friendly-gradle.log | tail -60 | while IFS= read -r line; do
+            line=${line//%/%25}
+            line=${line//$'\r'/%0D}
+            echo "::error::$line"
+          done
+          exit "$status"
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
         with:
