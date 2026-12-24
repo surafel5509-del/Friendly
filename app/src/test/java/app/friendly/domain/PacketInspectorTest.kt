@@ -22,8 +22,10 @@ class PacketInspectorTest {
         val tcp = ByteArray(40)
         tcp[0] = 0x45
         tcp[9] = 6
-        tcp[22] = 0x01
-        tcp[23] = 0xbb // 443
+        tcp[22] = 0x30
+        tcp[23] = 0x39 // source port 12345
+        tcp[24] = 0x01
+        tcp[25] = 0xbb.toByte() // destination port 443
         assertEquals(PacketInspector.Protocol.TCP, PacketInspector.inspect(tcp)!!.protocol)
         assertEquals(443, PacketInspector.inspect(tcp)!!.destinationPort)
     }
