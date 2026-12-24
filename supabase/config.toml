@@ -1,0 +1,4 @@
+project_id = "friendly"
+
+[functions.turn-credentials]
+verify_jwt = false

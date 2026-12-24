@@ -1,0 +1,32 @@
+# Networking architecture and verified scope
+
+## What Android allows
+
+Android `VpnService` creates a local TUN interface and captures the local phone's traffic. It does **not** expose a supported rootless API to enable `net.ipv4.ip_forward`, install NAT rules, or forward another phone's packets through the provider phone's physical interface. A provider implementation therefore needs a privileged rooted gateway or a separately operated gateway. A TCP proxy is not full IP forwarding and is not represented as such here.
+
+## Receiver data path implemented in source
+
+1. The receiver obtains an approved pairing profile from Supabase.
+2. A WireGuard key pair is generated locally; the private key is encrypted with Android Keystore.
+3. Android VPN consent is requested with `VpnService.prepare()`.
+4. The maintained `com.wireguard.android:tunnel` `GoBackend` creates the userspace TUN interface and protects its UDP sockets.
+5. `FriendlyVpnService` supplies the foreground notification and lifecycle wrapper.
+6. The controller waits for a VPN-network callback, resolves DNS, performs an HTTPS connectivity check, and requires a WireGuard handshake plus nonzero traffic counters.
+7. Only then does the state machine enter `CONNECTED`. A TUN interface or WireGuard handshake alone is insufficient.
+8. Live counters come from `GoBackend.getStatistics`; rates are calculated from counter deltas. Room stores measured samples and session history.
+
+The HTTPS gate does not certify every protocol. A separate UDP/DNS probe is reported independently. QUIC is not certified by this implementation. IPv4 and IPv6 are supported by the WireGuard configuration and STUN address codec where the gateway and network permit them.
+
+## Direct connectivity and relay
+
+`StunClient` implements RFC 5389 binding requests and IPv4/IPv6 XOR-address decoding. `TurnClient` implements a UDP TURN Allocate request with MESSAGE-INTEGRITY and FINGERPRINT. The Supabase `turn-credentials` Edge Function can issue short-lived credentials to a separately operated coturn server using `use-auth-secret`.
+
+These are real protocol primitives, **not a completed ICE or TURN-carried WireGuard data path**. Full ICE candidate negotiation, connectivity checks, nomination, and a TURN-to-WireGuard bridge remain engineering work. No direct/relay route is displayed as active without a fresh successful probe and an actual data path. Supabase Realtime is never a bandwidth relay.
+
+## Provider gateway
+
+`ProviderGatewayCapability` deliberately returns unavailable on stock Android. The provider invite RPC requires a verified public gateway configuration, but this app does not pretend that configuration alone enables forwarding. A production provider needs a reviewed gateway that configures forwarding/NAT and installs the receiver peer. Rooted-device and server-gateway implementations require separate security review and real-device testing.
+
+## Test matrix still required
+
+Use two physical phones and record results for: pairing approval/revocation; direct and relay paths; HTTPS; DNS over TCP and UDP; TCP; UDP; QUIC; IPv4/IPv6; Wi-Fi/mobile switching; disconnect/reconnect; background lifecycle; battery use; and cleanup after VPN permission denial. Do not mark these complete from UI tests or a successful TUN creation.
