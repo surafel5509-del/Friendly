@@ -1,0 +1,4 @@
+# Copy to local.properties and fill in public, non-secret values.
+# sdk.dir=/path/to/Android/Sdk
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=

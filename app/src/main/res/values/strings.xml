@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Friendly</string>
+    <string name="vpn_channel_name">Internet connection</string>
+    <string name="vpn_channel_description">Shows the status of your active Friendly tunnel</string>
+    <string name="vpn_notification_title">Friendly is protecting your connection</string>
+    <string name="vpn_notification_text">Tap to return to Friendly</string>
+</resources>
