@@ -32,7 +32,10 @@ object QrCodeCodec {
         return runCatching {
             val source = RGBLuminanceSource(width, height, pixels)
             val bitmap = BinaryBitmap(HybridBinarizer(source))
-            val hints = mapOf(DecodeHintType.TRY_HARDER to true)
+            val hints = mapOf<DecodeHintType, Any>(
+                DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+                DecodeHintType.TRY_HARDER to true
+            )
             MultiFormatReader().apply { setHints(hints) }.decode(bitmap).text
         }.getOrNull()
     }
