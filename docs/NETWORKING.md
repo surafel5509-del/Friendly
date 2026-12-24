@@ -4,7 +4,7 @@ See [FEASIBILITY.md](FEASIBILITY.md) for the current assessment, architecture de
 
 ## What Android allows
 
-Android `VpnService` creates a local TUN interface and captures the local phone's traffic. It does **not** expose a supported rootless API to enable `net.ipv4.ip_forward`, install NAT rules, or forward another phone's packets through the provider phone's physical interface. A provider implementation therefore needs a privileged rooted gateway or a separately operated gateway. A TCP proxy is not full IP forwarding and is not represented as such here.
+Android `VpnService` creates a local TUN interface and captures the local phone's traffic. It does **not** expose a supported ordinary-app API to enable `net.ipv4.ip_forward`, install NAT rules, or forward another phone's packets through the provider phone's physical interface. A provider implementation therefore needs an approved native system-tethering path, a privileged/rooted gateway, or a separately operated gateway. Native tethering is device-, privilege-, and entitlement-dependent; see the feasibility report. A TCP proxy is not full IP forwarding and is not represented as such here.
 
 ## Receiver data path implemented in source
 
@@ -27,7 +27,7 @@ These are real protocol primitives, **not a completed ICE or TURN-carried WireGu
 
 ## Provider gateway
 
-`ProviderGatewayCapability` deliberately returns unavailable for forwarding through the provider phone on stock Android. The Connect screen instead offers an **external gateway invite** flow: the operator supplies a separately operated gateway's public WireGuard key, endpoint, and routes, registers the phone as a pairing participant, and creates a real pairing session. The phone is not represented as the forwarding gateway. The gateway must be reviewed and authorized to configure forwarding/NAT and install the receiver peer; supplying its public configuration does not prove that it is reachable or secure. Rooted-device and server-gateway implementations require separate security review and real-device testing.
+`ProviderGatewayCapability` deliberately returns unavailable for an ordinary app-initiated Provider forward on stock Android; native system tethering is a separate, constrained path documented in the feasibility report. The Connect screen instead offers an **external gateway invite** flow: the operator supplies a separately operated gateway's public WireGuard key, endpoint, and routes, registers the phone as a pairing participant, and creates a real pairing session. The phone is not represented as the forwarding gateway. The gateway must be reviewed and authorized to configure forwarding/NAT and install the receiver peer; supplying its public configuration does not prove that it is reachable or secure. Rooted-device and server-gateway implementations require separate security review and real-device testing.
 
 ## Test matrix still required
 

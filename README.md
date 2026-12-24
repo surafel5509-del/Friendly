@@ -2,7 +2,7 @@
 
 A premium orange Android internet-sharing project built with Kotlin, Jetpack Compose, Material 3, MVVM, Coroutines/Flow, Hilt, Room, DataStore, WorkManager, Supabase, and the maintained WireGuard Android tunnel library.
 
-> **Engineering status:** this is a substantial source implementation, not a certified production VPN or release APK. Stock Android cannot provide rootless provider forwarding/NAT. Full ICE and TURN-carried tunnel fallback are not complete. See `docs/PHASES.md`, `docs/NETWORKING.md`, and `docs/FEASIBILITY.md`; no fake connection or statistics are used.
+> **Engineering status:** this is a substantial source implementation, not a certified production VPN or release APK. An ordinary non-root Friendly app cannot provide Provider forwarding/NAT through `VpnService`; native system tethering is device- and privilege-dependent. Full ICE and TURN-carried tunnel fallback are not complete. See `docs/PHASES.md`, `docs/NETWORKING.md`, and `docs/FEASIBILITY.md`; no fake connection or statistics are used.
 
 ## Open in Android Studio
 
@@ -49,4 +49,4 @@ The offline script is only a sanity check. CI runs unit tests and builds a debug
 - Pairing codes are high entropy, expire after 10 minutes, and are hashed by security-definer RPCs.
 - RLS restricts profiles, devices, pairing sessions, connection sessions, and usage events.
 - Realtime and polling carry control metadata only, never VPN packets.
-- Provider forwarding through a phone requires a privileged rooted gateway or separately operated gateway. The Connect screen can create an invite for an external gateway, but does not represent the phone as the forwarding gateway. TCP proxying is not full internet sharing.
+- Provider forwarding through a phone requires an approved native system/privileged/rooted path or a separately operated gateway. The Connect screen can create an invite for an external gateway, but does not represent the phone as the forwarding gateway or substitute gateway egress for Provider egress. TCP proxying is not full internet sharing.
