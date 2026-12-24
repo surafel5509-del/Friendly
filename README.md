@@ -8,10 +8,10 @@ A premium orange Android internet-sharing project built with Kotlin, Jetpack Com
 
 1. Install JDK 17 and Android SDK 36.
 2. Copy `local.properties.example` to `local.properties` and set `sdk.dir` plus the **public** Supabase URL and publishable key.
-3. Apply all three migrations in `supabase/migrations/` (in filename order) to a disposable Supabase project.
+3. Apply all four migrations in `supabase/migrations/` (in filename order) to a disposable or isolated Supabase project. Friendly objects use the `friendly_` prefix so they can coexist with another app's schema.
 4. Open the repository and run `./gradlew testDebugUnitTest assembleDebug`.
 
-Never put a Supabase service-role key, TURN shared secret, WireGuard private key, or pairing code in source, logs, resources, or client configuration.
+Never put a Supabase service-role key, TURN shared secret, WireGuard private key, or pairing code in source, logs, resources, or client configuration. `gradle/supabase.public.properties` contains only the public URL/publishable key used by CI debug builds; replace it when targeting another project.
 
 ## Architecture
 

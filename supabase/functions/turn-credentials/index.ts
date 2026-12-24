@@ -49,7 +49,7 @@ Deno.serve(async (request) => {
     if (!userResponse.ok) return json({ error: "Authentication required" }, 401);
     await userResponse.json();
 
-    const pairingResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/list_approved_pairing_sessions`, {
+    const pairingResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/friendly_list_approved_pairing_sessions`, {
       method: "POST",
       headers: {
         apikey: publishableKey,

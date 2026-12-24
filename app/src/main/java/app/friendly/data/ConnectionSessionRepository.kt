@@ -34,7 +34,7 @@ class ConnectionSessionRepository @Inject constructor(
         val pair = pairing.fetchSession(pairingSessionId)
         val receiverId = pair.receiverId ?: throw IllegalStateException("Pairing has no receiver")
         val remote = runCatching {
-            api.rpc("start_connection_session", mapOf("p_pairing_session_id" to pairingSessionId), auth.ensureValidAccessToken())
+            api.rpc("friendly_start_connection_session", mapOf("p_pairing_session_id" to pairingSessionId), auth.ensureValidAccessToken())
         }.getOrNull()
         // A local-only session must never be submitted as a remote connection UUID.
         val id = remote?.get("id")?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }
@@ -73,7 +73,7 @@ class ConnectionSessionRepository @Inject constructor(
         // Local history remains available if the network or Supabase is unavailable.
         if (!session.id.startsWith(LOCAL_SESSION_PREFIX)) {
             runCatching {
-                api.rpc("finish_connection_session", mapOf(
+                api.rpc("friendly_finish_connection_session", mapOf(
                     "p_connection_session_id" to session.id,
                     "p_rx_bytes" to usageSnapshot.rxBytes,
                     "p_tx_bytes" to usageSnapshot.txBytes,

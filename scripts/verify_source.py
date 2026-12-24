@@ -13,6 +13,7 @@ required = [
     "app/src/main/java/app/friendly/vpn/WireGuardConnectionManager.kt",
     "app/src/main/java/app/friendly/data/PairingRepository.kt",
     "supabase/migrations/20261224000000_friendly.sql",
+    "supabase/migrations/20261224000003_least_privilege.sql",
 ]
 for name in required:
     if not (ROOT / name).is_file():
@@ -67,7 +68,7 @@ for path in (ROOT / "app/src").rglob("*.kt"):
         errors.append(f"possible embedded service-role credential: {path.relative_to(ROOT)}")
 
 sql = (ROOT / "supabase/migrations/20261224000000_friendly.sql").read_text()
-for table in ["profiles", "devices", "pairing_sessions", "connection_sessions", "usage_events"]:
+for table in ["friendly_profiles", "friendly_devices", "friendly_pairing_sessions", "friendly_connection_sessions", "friendly_usage_events"]:
     if f"alter table public.{table} enable row level security" not in sql:
         errors.append(f"RLS missing for {table}")
 if re.search(r'(?i)service_role\s*[:=]\s*["\'][A-Za-z0-9_-]{16,}', sql):

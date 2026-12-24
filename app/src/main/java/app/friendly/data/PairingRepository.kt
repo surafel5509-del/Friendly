@@ -38,7 +38,7 @@ class PairingRepository @Inject constructor(
         val token = auth.ensureValidAccessToken()
         val identity = identities.getOrCreate()
         val code = codeGenerator.generate()
-        val response = api.rpc("create_pairing_session", mapOf(
+        val response = api.rpc("friendly_create_pairing_session", mapOf(
             "p_code" to code,
             "p_provider_public_key" to identity.publicKeyBase64,
             "p_gateway_config" to gateway.toMap()
@@ -50,7 +50,7 @@ class PairingRepository @Inject constructor(
     suspend fun joinInvite(invite: PairingInvite): PairingSession {
         val token = auth.ensureValidAccessToken()
         val identity = identities.getOrCreate()
-        val response = api.rpc("join_pairing_session", mapOf(
+        val response = api.rpc("friendly_join_pairing_session", mapOf(
             "p_session_id" to invite.sessionId,
             "p_code" to invite.code,
             "p_receiver_public_key" to identity.publicKeyBase64
@@ -59,21 +59,21 @@ class PairingRepository @Inject constructor(
     }
 
     suspend fun approve(sessionId: String): PairingSession {
-        val response = api.rpc("approve_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
+        val response = api.rpc("friendly_approve_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
         return parseSession(response)
     }
 
     suspend fun reject(sessionId: String): PairingSession {
-        val response = api.rpc("reject_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
+        val response = api.rpc("friendly_reject_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
         return parseSession(response)
     }
 
     suspend fun revoke(sessionId: String) {
-        api.rpc("revoke_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
+        api.rpc("friendly_revoke_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
     }
 
     suspend fun fetchSession(sessionId: String): PairingSession = parseSession(
-        api.rpc("get_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
+        api.rpc("friendly_get_pairing_session", mapOf("p_session_id" to sessionId), auth.ensureValidAccessToken())
     )
 
     /** Realtime plus a slow polling fallback; both carry control metadata only. */
@@ -81,7 +81,7 @@ class PairingRepository @Inject constructor(
         val token = auth.ensureValidAccessToken()
         val realtimeJob = launch {
             try {
-                realtime.subscribe("pairing_events", "session_id=eq.$sessionId", token).collect {
+                realtime.subscribe("friendly_pairing_events", "session_id=eq.$sessionId", token).collect {
                     // The event contains no gateway configuration; fetch the authorized RPC view.
                     runCatching { fetchSession(sessionId) }.getOrNull()?.let { trySend(it) }
                 }
