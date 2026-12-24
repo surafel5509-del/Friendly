@@ -1,16 +1,13 @@
 package app.friendly.ui.devices
 
-import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.friendly.data.AuthRepository
 import app.friendly.data.DeviceRepository
-import app.friendly.data.preferences.AppPreferences
 import app.friendly.domain.Device
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -18,12 +15,10 @@ import javax.inject.Inject
 @HiltViewModel
 class DevicesViewModel @Inject constructor(
     private val repository: DeviceRepository,
-    private val auth: AuthRepository,
-    preferences: AppPreferences
+    private val auth: AuthRepository
 ) : ViewModel() {
     val devices = repository.devices.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val authState = auth.state
-    private val preferences = preferences.snapshot
     private val _error = MutableStateFlow<String?>(null)
     val error = _error
     val loading = MutableStateFlow(false)
@@ -40,8 +35,7 @@ class DevicesViewModel @Inject constructor(
         loading.value = true
         _error.value = null
         try {
-            val name = preferences.first().deviceName.ifBlank { Build.MODEL }
-            repository.registerCurrentDevice(name)
+            repository.registerCurrentDevice()
             repository.refreshDevices()
         } catch (error: Exception) {
             _error.value = error.message ?: "Could not refresh devices"

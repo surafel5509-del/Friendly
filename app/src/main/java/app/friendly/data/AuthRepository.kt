@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -29,6 +31,7 @@ class AuthRepository @Inject constructor(
     private val json: Json
 ) {
     private val _state = MutableStateFlow(AuthUiState())
+    private val sessionMutex = Mutex()
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
     val isConfigured: Boolean get() = config.isConfigured
 
@@ -37,15 +40,15 @@ class AuthRepository @Inject constructor(
         _state.update { it.copy(user = cached, error = if (config.isConfigured) null else "Supabase is not configured") }
     }
 
-    suspend fun restoreSession() {
+    suspend fun restoreSession() = sessionMutex.withLock {
         if (!config.isConfigured) {
             _state.update { it.copy(loading = false, error = "Supabase is not configured") }
-            return
+            return@withLock
         }
         val accessToken = tokens.accessToken
         if (accessToken == null) {
             _state.update { AuthUiState(loading = false) }
-            return
+            return@withLock
         }
         _state.update { it.copy(loading = true, error = null) }
         try {
@@ -59,7 +62,7 @@ class AuthRepository @Inject constructor(
                     val user = api.getUser(refreshed.access_token!!)
                     tokens.userJson = json.encodeToString(AuthUser.serializer(), user)
                     _state.update { AuthUiState(user = user) }
-                    return
+                    return@withLock
                 } catch (_: Exception) { }
             }
             tokens.clear()
@@ -67,7 +70,7 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun signIn(email: String, password: String) {
+    suspend fun signIn(email: String, password: String) = sessionMutex.withLock {
         requireConfigured()
         validateCredentials(email, password)
         _state.update { it.copy(loading = true, error = null, needsEmailConfirmation = false) }
@@ -80,7 +83,7 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun signUp(email: String, password: String, displayName: String) {
+    suspend fun signUp(email: String, password: String, displayName: String) = sessionMutex.withLock {
         requireConfigured()
         validateCredentials(email, password)
         require(displayName.isNotBlank()) { "Enter a display name" }
@@ -96,19 +99,19 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun signOut() {
+    suspend fun signOut() = sessionMutex.withLock {
         val accessToken = tokens.accessToken
         try { if (accessToken != null && config.isConfigured) api.logout(accessToken) } catch (_: Exception) { }
         tokens.clear()
         _state.update { AuthUiState() }
     }
 
-    suspend fun ensureValidAccessToken(): String {
+    suspend fun ensureValidAccessToken(): String = sessionMutex.withLock {
         requireConfigured()
         val current = tokens.accessToken ?: throw IllegalStateException("Sign in to continue")
         val expiresAt = tokens.expiresAtEpochMillis ?: Long.MAX_VALUE
-        if (System.currentTimeMillis() < expiresAt - 60_000L) return current
-        return refreshTokens().access_token!!
+        if (System.currentTimeMillis() < expiresAt - 60_000L) current
+        else refreshTokens().access_token!!
     }
 
     private suspend fun refreshTokens(): AuthResponse {

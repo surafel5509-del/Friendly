@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.friendly.BuildConfig
 import app.friendly.data.AuthRepository
+import app.friendly.data.DeviceRepository
 import app.friendly.data.preferences.AppPreferences
 import app.friendly.data.preferences.ThemeMode
 import app.friendly.vpn.ProviderGatewayCapability
@@ -24,6 +25,7 @@ class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appPreferences: AppPreferences,
     private val auth: AuthRepository,
+    private val devices: DeviceRepository,
     private val connection: WireGuardConnectionManager,
     providerCapability: ProviderGatewayCapability
 ) : ViewModel() {
@@ -67,7 +69,14 @@ class SettingsViewModel @Inject constructor(
         if (value.isBlank()) _message.value = "Device name cannot be empty"
         else {
             appPreferences.setDeviceName(value)
-            _message.value = "Device name saved"
+            if (auth.state.value.user != null) {
+                try {
+                    devices.registerCurrentDevice()
+                    _message.value = "Device name saved and registered"
+                } catch (_: Exception) {
+                    _message.value = "Device name saved locally; registration will retry"
+                }
+            } else _message.value = "Device name saved"
         }
     }
     fun signIn(email: String, password: String) = viewModelScope.launch { runCatching { auth.signIn(email, password) } }

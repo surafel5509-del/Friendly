@@ -3,7 +3,6 @@ package app.friendly.ui.connect
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.friendly.data.AuthRepository
@@ -67,7 +66,7 @@ class ConnectViewModel @Inject constructor(
                 val normalizedCode = code.trim().uppercase()
                 PairingCodeGenerator.parseInvite("friendly://pair/$normalizedId?code=$normalizedCode")
                     ?: throw IllegalArgumentException("Enter a valid session ID and pairing code")
-                devices.registerCurrentDevice(Build.MODEL)
+                devices.registerCurrentDevice()
                 val session = pairing.joinInvite(PairingInvite(normalizedId, normalizedCode))
                 _state.update { it.copy(loading = false, session = session, notice = "Pairing request sent") }
                 watch(session.id)
@@ -97,7 +96,7 @@ class ConnectViewModel @Inject constructor(
                     endpointPort = port
                 )
                 if (auth.state.value.user == null) throw IllegalStateException("Sign in before creating an invite")
-                devices.registerCurrentDevice(Build.MODEL.ifBlank { "Android provider" })
+                devices.registerCurrentDevice()
                 val invite = pairing.createInvite(gateway)
                 _state.update {
                     it.copy(

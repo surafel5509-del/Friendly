@@ -1,14 +1,17 @@
 package app.friendly.data
 
+import android.os.Build
 import app.friendly.data.local.DeviceDao
 import app.friendly.data.local.DeviceEntity
 import app.friendly.data.local.toDomain
 import app.friendly.data.local.toEntity
+import app.friendly.data.preferences.AppPreferences
 import app.friendly.domain.Device
 import app.friendly.network.DeviceRecord
 import app.friendly.network.SupabaseApi
 import app.friendly.security.DeviceIdentityStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -23,16 +26,21 @@ class DeviceRepository @Inject constructor(
     private val api: SupabaseApi,
     private val auth: AuthRepository,
     private val identities: DeviceIdentityStore,
-    private val json: Json
+    private val json: Json,
+    private val preferences: AppPreferences
 ) {
     val devices: Flow<List<Device>> = dao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    suspend fun registerCurrentDevice(name: String) {
+    suspend fun registerCurrentDevice(name: String? = null) {
         val identity = identities.getOrCreate()
+        val savedName = preferences.snapshot.first().deviceName.trim()
+        val deviceName = name?.trim()?.takeIf { it.isNotBlank() } ?: savedName.ifBlank {
+            Build.MODEL.orEmpty().ifBlank { "Android device" }
+        }
         val response = api.rpc("register_device", mapOf(
             "p_device_id" to identity.id,
             "p_public_key" to identity.publicKeyBase64,
-            "p_name" to name.trim().take(80)
+            "p_name" to deviceName.take(80)
         ), auth.ensureValidAccessToken())
         (response["device"] as? JsonObject)?.let { upsertRemote(it) }
         refreshDevices()

@@ -1,7 +1,6 @@
 package app.friendly.data
 
 import android.content.Context
-import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.hilt.EntryPoint
@@ -23,7 +22,7 @@ class PresenceWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (auth.state.value.user == null) return Result.success()
         return try {
             auth.ensureValidAccessToken()
-            entryPoint.devices().registerCurrentDevice(Build.MODEL)
+            entryPoint.devices().registerCurrentDevice()
             entryPoint.devices().heartbeat()
             Result.success()
         } catch (_: Exception) {

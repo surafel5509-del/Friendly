@@ -44,6 +44,10 @@ fun SettingsScreen(onNavigate: (String) -> Unit = {}, viewModel: SettingsViewMod
     var showAccount by rememberSaveable { mutableStateOf(false) }
     var deviceName by rememberSaveable { mutableStateOf(preferences.deviceName) }
     var dataLimit by rememberSaveable { mutableStateOf(if (preferences.dataLimitBytes == 0L) "" else preferences.dataLimitBytes.toString()) }
+    LaunchedEffect(preferences.deviceName) { deviceName = preferences.deviceName }
+    LaunchedEffect(preferences.dataLimitBytes) {
+        dataLimit = if (preferences.dataLimitBytes == 0L) "" else preferences.dataLimitBytes.toString()
+    }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(preferences.notificationsEnabled) {
         if (preferences.notificationsEnabled && Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
