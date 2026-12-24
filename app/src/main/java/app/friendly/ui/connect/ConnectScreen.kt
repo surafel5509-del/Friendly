@@ -34,8 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.journeyapps.barcodescanning.ScanContract
-import com.journeyapps.barcodescanning.ScanOptions
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import app.friendly.data.AuthUiState
 import app.friendly.domain.ConnectionStatus
 import app.friendly.network.PairingSession

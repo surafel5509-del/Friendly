@@ -43,6 +43,7 @@ data class GatewayConfig(
     val mtu: Int = 1420
 )
 
+@Serializable
 data class DeviceRecord(
     val id: String,
     val owner_id: String,

@@ -32,7 +32,7 @@ class SupabaseRealtimeClient @Inject constructor(
         val encodedKey = URLEncoder.encode(config.publishableKey, "UTF-8")
         val url = "wss://$host/realtime/v1/websocket?apikey=$encodedKey&vsn=1.0.0"
         var ref = 0
-        lateinit var socket: WebSocket
+        var socket: WebSocket? = null
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 socket = webSocket
@@ -81,9 +81,9 @@ class SupabaseRealtimeClient @Inject constructor(
         val heartbeat = launch {
             while (isActive) {
                 kotlinx.coroutines.delay(25_000L)
-                if (::socket.isInitialized) {
+                socket?.let { current ->
                     ref += 1
-                    socket.send(JsonObject(mapOf(
+                    current.send(JsonObject(mapOf(
                         "topic" to JsonPrimitive("phoenix"),
                         "event" to JsonPrimitive("heartbeat"),
                         "payload" to JsonObject(emptyMap()),
@@ -94,7 +94,7 @@ class SupabaseRealtimeClient @Inject constructor(
         }
         awaitClose {
             heartbeat.cancel()
-            if (::socket.isInitialized) socket.close(1000, "Done")
+            socket?.close(1000, "Done")
         }
     }
 }
