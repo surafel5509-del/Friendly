@@ -8,7 +8,7 @@ A premium orange Android internet-sharing project built with Kotlin, Jetpack Com
 
 1. Install JDK 17 and Android SDK 36.
 2. Copy `local.properties.example` to `local.properties` and set `sdk.dir` plus the **public** Supabase URL and publishable key.
-3. Apply both migrations in `supabase/migrations/` (in filename order) to a disposable Supabase project.
+3. Apply all three migrations in `supabase/migrations/` (in filename order) to a disposable Supabase project.
 4. Open the repository and run `./gradlew testDebugUnitTest assembleDebug`.
 
 Never put a Supabase service-role key, TURN shared secret, WireGuard private key, or pairing code in source, logs, resources, or client configuration.
@@ -43,4 +43,4 @@ The offline script is only a sanity check. CI runs unit tests and builds a debug
 - Pairing codes are high entropy, expire after 10 minutes, and are hashed by security-definer RPCs.
 - RLS restricts profiles, devices, pairing sessions, connection sessions, and usage events.
 - Realtime and polling carry control metadata only, never VPN packets.
-- Provider forwarding requires a privileged rooted gateway or separately operated gateway. TCP proxying is not full internet sharing.
+- Provider forwarding through a phone requires a privileged rooted gateway or separately operated gateway. The Connect screen can create an invite for an external gateway, but does not represent the phone as the forwarding gateway. TCP proxying is not full internet sharing.
