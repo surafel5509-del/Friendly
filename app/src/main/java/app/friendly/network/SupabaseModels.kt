@@ -54,13 +54,22 @@ data class ProviderGatewayConfig(
     val mtu: Int = 1420
 ) {
     init {
-        require(publicKey.matches(Regex("^[A-Za-z0-9+/]{43}=$"))) { "Invalid gateway WireGuard public key" }
-        require(endpointHost.isNotBlank() && endpointHost.none { it.isWhitespace() } && !endpointHost.contains("://")) {
-            "Enter a gateway host or IP without a URL scheme"
+        require(publicKey.matches(Regex("^[A-Za-z0-9+/]{43}=$"))) {
+            "Gateway public key must be the 44-character Base64 WireGuard public key, ending in ="
+        }
+        require(endpointHost.isNotBlank()) { "Enter the gateway DNS name or IP address" }
+        require(endpointHost.none { it.isWhitespace() } && !endpointHost.contains("://")) {
+            "Enter only a gateway host or IP, without spaces or an https:// URL scheme"
+        }
+        require(!endpointHost.contains('/') && !endpointHost.contains('?') && !endpointHost.contains('#')) {
+            "Enter only a gateway host or IP, without a path, query, or fragment"
         }
         require(!(endpointHost.startsWith("[") || endpointHost.endsWith("]")) ||
             (endpointHost.startsWith("[") && endpointHost.endsWith("]"))) {
             "IPv6 endpoint brackets must be balanced"
+        }
+        require(endpointHost.startsWith("[") || endpointHost.count { it == ':' } != 1) {
+            "Do not include the gateway port in the host; use the UDP port field"
         }
         require(endpointPort in 1..65535) { "Invalid gateway port" }
         require(gatewayAddress.isNotBlank()) { "Gateway tunnel address is required" }

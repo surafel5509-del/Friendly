@@ -64,6 +64,9 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         if (result.contents != null) viewModel.scanInvite(result.contents)
     }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) viewModel.decodeQrImage(uri)
+    }
     val vpnPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         viewModel.onVpnPermissionResult(result.resultCode == Activity.RESULT_OK)
     }
@@ -101,8 +104,11 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
                 if (showGatewayForm) {
                     Text("Enter only the gateway's public configuration. Never enter a gateway or device private key.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
                     OutlinedTextField(value = gatewayPublicKey, onValueChange = { gatewayPublicKey = it }, label = { Text("Gateway WireGuard public key") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                    Text("Use the gateway's public key: 44 Base64 characters ending in =. Never paste a private key.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(value = gatewayEndpointHost, onValueChange = { gatewayEndpointHost = it }, label = { Text("Gateway host or IP") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                    Text("DNS name or IP only; do not include https:// or a path. IPv6 brackets are optional.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(value = gatewayEndpointPort, onValueChange = { gatewayEndpointPort = it }, label = { Text("Gateway UDP port") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                    Text("UDP port from 1 to 65535. The default is 51820.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { viewModel.createProviderInvite(gatewayPublicKey, gatewayEndpointHost, gatewayEndpointPort) }, enabled = !state.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Create pairing invite") }
                 }
             }
@@ -110,13 +116,24 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
         item {
             PremiumCard {
                 SectionHeading("Connect to Internet", "Receiver mode")
-                Text("Scan a provider invite or enter its session ID and short-lived code.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Scan a provider invite, upload its QR image, or paste the full invite link.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(modifier = Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { scanner.launch(ScanOptions()) }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.QrCodeScanner, contentDescription = null)
                         Text("  Scan QR")
                     }
-                    OutlinedButton(onClick = { showJoinForm = !showJoinForm }, modifier = Modifier.weight(1f)) { Text("Enter code") }
+                    OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                        Text("Upload QR")
+                    }
+                }
+                Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { viewModel.pasteInvite(clipboard.getText()?.text) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Paste invite") }
+                    OutlinedButton(onClick = { showJoinForm = !showJoinForm }, modifier = Modifier.weight(1f)) {
+                        Text("Enter code")
+                    }
                 }
                 if (showJoinForm) {
                     OutlinedTextField(value = sessionId, onValueChange = { sessionId = it }, label = { Text("Session ID") }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), singleLine = true)
@@ -132,8 +149,14 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
                     QrCodeImage(invite.toUri(), modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally))
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(invite.code, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        IconButton(onClick = { clipboard.setText(AnnotatedString(invite.toUri())) }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy invite") }
+                        IconButton(onClick = {
+                            clipboard.setText(AnnotatedString(invite.toUri()))
+                        }) { Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy invite link") }
                     }
+                    Button(onClick = viewModel::shareInvite, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        Text("Share QR image")
+                    }
+                    Text("Sharing includes a PNG QR image and the invite link. The link expires after 10 minutes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }

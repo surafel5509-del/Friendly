@@ -2,6 +2,7 @@ package app.friendly.ui.connect
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,12 +19,14 @@ import app.friendly.vpn.ProviderGatewayCapability
 import app.friendly.vpn.WireGuardConnectionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
@@ -78,10 +81,56 @@ class ConnectViewModel @Inject constructor(
 
     fun scanInvite(uri: String?) {
         val invite = uri?.let(PairingCodeGenerator::parseInvite) ?: run {
-            _state.update { it.copy(error = "This QR code is not a Friendly pairing invite") }
+            _state.update {
+                it.copy(
+                    loading = false,
+                    error = "This is not a Friendly pairing invite. Scan a Friendly QR code or paste its full invite link."
+                )
+            }
             return
         }
         join(invite.sessionId, invite.code)
+    }
+
+    /** Pastes the complete URI copied from another device; no separate credentials are needed. */
+    fun pasteInvite(text: String?) {
+        if (text.isNullOrBlank()) {
+            _state.update { it.copy(error = "Copy a Friendly invite link on the other device, then paste it here") }
+            return
+        }
+        scanInvite(text)
+    }
+
+    /** Decodes an image selected from the gallery or file picker off the UI thread. */
+    fun decodeQrImage(uri: Uri) {
+        _state.update { it.copy(loading = true, error = null, notice = null) }
+        viewModelScope.launch {
+            val decoded = withContext(Dispatchers.IO) { QrImageDecoder(context).decode(uri) }
+            if (decoded == null) {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        error = "No readable Friendly QR code was found. Try a sharper image or crop the QR code."
+                    )
+                }
+            } else {
+                scanInvite(decoded)
+            }
+        }
+    }
+
+    /** Shares both a PNG QR image and the invite URI through Android's system share sheet. */
+    fun shareInvite() {
+        val invite = _state.value.invite ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null, notice = null) }
+            try {
+                withContext(Dispatchers.IO) { QrInviteShare(context).share(invite) }
+                _state.update { it.copy(loading = false, notice = "Invite QR is ready to share") }
+            } catch (error: Exception) {
+                _state.update { it.copy(loading = false, error = error.friendlyMessage()) }
+            }
+        }
     }
 
     fun createProviderInvite(publicKey: String, endpointHost: String, endpointPort: String) {
@@ -89,7 +138,10 @@ class ConnectViewModel @Inject constructor(
             _state.update { it.copy(loading = true, error = null, notice = null) }
             try {
                 val port = endpointPort.trim().toIntOrNull()
-                    ?: throw IllegalArgumentException("Enter a gateway port from 1 to 65535")
+                    ?: throw IllegalArgumentException("Enter a gateway UDP port as a whole number from 1 to 65535")
+                if (port !in 1..65535) {
+                    throw IllegalArgumentException("Gateway UDP port must be from 1 to 65535")
+                }
                 val gateway = ProviderGatewayConfig(
                     publicKey = publicKey.trim(),
                     endpointHost = endpointHost.trim(),
