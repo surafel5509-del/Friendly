@@ -36,7 +36,8 @@ object QrCodeCodec {
                 DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
                 DecodeHintType.TRY_HARDER to true
             )
-            MultiFormatReader().apply { setHints(hints) }.decode(bitmap).text
+            // decode(BinaryBitmap) clears hints; pass them directly to preserve QR-only decoding.
+            MultiFormatReader().decode(bitmap, hints).text
         }.getOrNull()
     }
 }
