@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
+import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -36,9 +37,16 @@ class TunnelConnectivityProbe @Inject constructor(
         check(capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true &&
             !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
         ) { "The active network is not the Friendly VPN" }
-        val dns = network.getAllByName("connectivitycheck.gstatic.com")
-        check(dns.isNotEmpty()) { "DNS did not resolve through the tunnel" }
+        // Network.getAllByName requires API 29. On older releases use the explicit
+        // network-bound UDP probe instead of accidentally resolving through another network.
         val udpDnsResolved = udpDnsProbe.probe(network)
+        val dnsResolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val dns = network.getAllByName("connectivitycheck.gstatic.com")
+            check(dns.isNotEmpty()) { "DNS did not resolve through the tunnel" }
+            true
+        } else {
+            udpDnsResolved
+        }
         val connection = network.openConnection(URL("https://connectivitycheck.gstatic.com/generate_204")) as HttpURLConnection
         try {
             connection.connectTimeout = 10_000
@@ -46,7 +54,7 @@ class TunnelConnectivityProbe @Inject constructor(
             connection.instanceFollowRedirects = false
             val status = connection.responseCode
             check(status == HttpURLConnection.HTTP_NO_CONTENT) { "Tunnel HTTPS check returned HTTP $status" }
-            ConnectivityProbeReport(true, true, status, udpDnsResolved)
+            ConnectivityProbeReport(true, dnsResolved, status, udpDnsResolved)
         } finally {
             connection.disconnect()
         }

@@ -14,6 +14,7 @@ import app.friendly.domain.PairingCodeGenerator
 import app.friendly.domain.PairingInvite
 import app.friendly.domain.TunnelProfile
 import app.friendly.network.PairingSession
+import app.friendly.network.ProviderGatewayConfig
 import app.friendly.vpn.ProviderGatewayCapability
 import app.friendly.vpn.WireGuardConnectionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -84,10 +85,33 @@ class ConnectViewModel @Inject constructor(
         join(invite.sessionId, invite.code)
     }
 
-    fun createProviderInvite() {
-        // No mock gateway configuration is accepted. A privileged integration must supply a
-        // verified public gateway config before an invite can be created.
-        _state.update { it.copy(error = providerCapability.reason, notice = null) }
+    fun createProviderInvite(publicKey: String, endpointHost: String, endpointPort: String) {
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null, notice = null) }
+            try {
+                val port = endpointPort.trim().toIntOrNull()
+                    ?: throw IllegalArgumentException("Enter a gateway port from 1 to 65535")
+                val gateway = ProviderGatewayConfig(
+                    publicKey = publicKey.trim(),
+                    endpointHost = endpointHost.trim(),
+                    endpointPort = port
+                )
+                if (auth.state.value.user == null) throw IllegalStateException("Sign in before creating an invite")
+                devices.registerCurrentDevice(Build.MODEL.ifBlank { "Android provider" })
+                val invite = pairing.createInvite(gateway)
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        invite = invite,
+                        session = null,
+                        notice = "External gateway invite created; waiting for a receiver"
+                    )
+                }
+                watch(invite.sessionId)
+            } catch (error: Exception) {
+                _state.update { it.copy(loading = false, error = error.friendlyMessage()) }
+            }
+        }
     }
 
     fun approve() {
@@ -117,6 +141,10 @@ class ConnectViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
+                val session = _state.value.session
+                if (session == null || auth.state.value.user?.id != session.receiverId) {
+                    throw IllegalStateException("Only the paired receiver can request VPN access")
+                }
                 val profile = pairing.approvedTunnelProfile(sessionId)
                 pendingProfile = profile
                 val permission = VpnService.prepare(context)
@@ -135,6 +163,7 @@ class ConnectViewModel @Inject constructor(
     fun onVpnPermissionResult(granted: Boolean) {
         _state.update { it.copy(vpnPermissionIntent = null) }
         val profile = pendingProfile
+        pendingProfile = null
         if (granted && profile != null) connection.connect(profile)
         else _state.update { it.copy(error = "VPN permission is required to route receiver traffic") }
     }
@@ -175,6 +204,7 @@ class ConnectViewModel @Inject constructor(
         is app.friendly.network.ProviderGatewayUnavailableException -> message ?: "Provider gateway unavailable"
         is app.friendly.network.BackendNotConfiguredException -> message ?: "Supabase is not configured"
         is IllegalArgumentException -> message ?: "Invalid pairing information"
+        is IllegalStateException -> message ?: "The pairing request could not be completed"
         else -> message ?: "The pairing request could not be completed"
     }
 }

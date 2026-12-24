@@ -19,13 +19,13 @@ The HTTPS gate does not certify every protocol. A separate UDP/DNS probe is repo
 
 ## Direct connectivity and relay
 
-`StunClient` implements RFC 5389 binding requests and IPv4/IPv6 XOR-address decoding. `TurnClient` implements a UDP TURN Allocate request with MESSAGE-INTEGRITY and FINGERPRINT. The Supabase `turn-credentials` Edge Function can issue short-lived credentials to a separately operated coturn server using `use-auth-secret`.
+`StunClient` implements RFC 5389 binding requests and IPv4/IPv6 XOR-address decoding. `TurnClient` implements a UDP TURN Allocate request with RFC 5766 long-term credential derivation (`MD5(username:realm:password)`), MESSAGE-INTEGRITY, and FINGERPRINT. The Supabase `turn-credentials` Edge Function can issue short-lived credentials to a separately operated coturn server using `use-auth-secret`; its participant-only approved-session RPC replaces the direct table read that the hardening migration revokes.
 
 These are real protocol primitives, **not a completed ICE or TURN-carried WireGuard data path**. Full ICE candidate negotiation, connectivity checks, nomination, and a TURN-to-WireGuard bridge remain engineering work. No direct/relay route is displayed as active without a fresh successful probe and an actual data path. Supabase Realtime is never a bandwidth relay.
 
 ## Provider gateway
 
-`ProviderGatewayCapability` deliberately returns unavailable on stock Android. The provider invite RPC requires a verified public gateway configuration, but this app does not pretend that configuration alone enables forwarding. A production provider needs a reviewed gateway that configures forwarding/NAT and installs the receiver peer. Rooted-device and server-gateway implementations require separate security review and real-device testing.
+`ProviderGatewayCapability` deliberately returns unavailable for forwarding through the provider phone on stock Android. The Connect screen instead offers an **external gateway invite** flow: the operator supplies a separately operated gateway's public WireGuard key, endpoint, and routes, registers the phone as a pairing participant, and creates a real pairing session. The phone is not represented as the forwarding gateway. The gateway must be reviewed and authorized to configure forwarding/NAT and install the receiver peer; supplying its public configuration does not prove that it is reachable or secure. Rooted-device and server-gateway implementations require separate security review and real-device testing.
 
 ## Test matrix still required
 

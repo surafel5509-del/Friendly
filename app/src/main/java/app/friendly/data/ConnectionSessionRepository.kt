@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,7 +36,9 @@ class ConnectionSessionRepository @Inject constructor(
         val remote = runCatching {
             api.rpc("start_connection_session", mapOf("p_pairing_session_id" to pairingSessionId), auth.ensureValidAccessToken())
         }.getOrNull()
-        val id = remote?.get("id")?.let { runCatching { it.jsonPrimitive.content }.getOrNull() } ?: pairingSessionId
+        // A local-only session must never be submitted as a remote connection UUID.
+        val id = remote?.get("id")?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }
+            ?: "$LOCAL_SESSION_PREFIX${UUID.randomUUID()}"
         val startedAt = Instant.now()
         val session = ConnectionSession(
             id = id,
@@ -68,17 +71,19 @@ class ConnectionSessionRepository @Inject constructor(
         )
         sessions.upsert(finished.toEntity())
         // Local history remains available if the network or Supabase is unavailable.
-        runCatching {
-            api.rpc("finish_connection_session", mapOf(
-                "p_connection_session_id" to session.id,
-                "p_rx_bytes" to usageSnapshot.rxBytes,
-                "p_tx_bytes" to usageSnapshot.txBytes,
-                "p_duration_seconds" to finished.durationSeconds,
-                "p_method" to method.name,
-                "p_failure_count" to failureCount,
-                "p_reconnection_count" to reconnectionCount,
-                "p_failure_message" to failureMessage
-            ), auth.ensureValidAccessToken())
+        if (!session.id.startsWith(LOCAL_SESSION_PREFIX)) {
+            runCatching {
+                api.rpc("finish_connection_session", mapOf(
+                    "p_connection_session_id" to session.id,
+                    "p_rx_bytes" to usageSnapshot.rxBytes,
+                    "p_tx_bytes" to usageSnapshot.txBytes,
+                    "p_duration_seconds" to finished.durationSeconds,
+                    "p_method" to method.name,
+                    "p_failure_count" to failureCount,
+                    "p_reconnection_count" to reconnectionCount,
+                    "p_failure_message" to failureMessage
+                ), auth.ensureValidAccessToken())
+            }
         }
     }
 
@@ -89,5 +94,9 @@ class ConnectionSessionRepository @Inject constructor(
             rxBytes = snapshot.rxBytes,
             txBytes = snapshot.txBytes
         ))
+    }
+
+    private companion object {
+        const val LOCAL_SESSION_PREFIX = "local:"
     }
 }

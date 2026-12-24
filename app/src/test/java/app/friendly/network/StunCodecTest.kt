@@ -15,6 +15,19 @@ class StunCodecTest {
         assertEquals("test", StunCodec.first(parsed, 0x0006)!!.decodeToString())
     }
 
+    @Test fun `integrity input stops before integrity and later attributes`() {
+        val transaction = ByteArray(12) { it.toByte() }
+        val username = StunCodec.attribute(0x0006, "mark".toByteArray())
+        val integrity = StunCodec.attribute(0x0008, ByteArray(20) { 0 })
+        val message = StunCodec.message(
+            0x0103, transaction, listOf(StunCodec.Attribute(0x0006, "mark".toByteArray()), StunCodec.Attribute(0x0008, ByteArray(20)))
+        ) + StunCodec.attribute(0x8028, StunCodec.intBytes(0))
+        val packet = StunCodec.withHeaderLength(message, message.size - 20)
+        val input = StunCodec.messageIntegrityInput(packet)!!
+        assertEquals(20 + username.size, input.size)
+        assertEquals(username.size + 24, StunCodec.u16(input, 2))
+    }
+
     @Test fun `decodes XOR mapped IPv4 address`() {
         val transaction = StunCodec.transactionId()
         val address = InetAddress.getByName("192.0.2.10").address

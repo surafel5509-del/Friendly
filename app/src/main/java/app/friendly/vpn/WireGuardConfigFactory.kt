@@ -18,9 +18,10 @@ class WireGuardConfigFactory @Inject constructor() {
         if (profile.dnsServers.isNotEmpty()) {
             interfaceBuilder.parseDnsServers(profile.dnsServers.joinToString(","))
         }
-        val endpoint = if (profile.endpointHost.contains(':')) {
-            "[${profile.endpointHost}]:${profile.endpointPort}"
-        } else "${profile.endpointHost}:${profile.endpointPort}"
+        val endpointHost = profile.endpointHost.removePrefix("[").removeSuffix("]")
+        val endpoint = if (endpointHost.contains(':')) {
+            "[$endpointHost]:${profile.endpointPort}"
+        } else "$endpointHost:${profile.endpointPort}"
         val peer = Peer.Builder()
             .parsePublicKey(profile.gatewayPublicKeyBase64)
             .parseEndpoint(endpoint)

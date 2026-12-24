@@ -1,6 +1,6 @@
 # Supabase backend
 
-Apply `migrations/20261224000000_friendly.sql` and then `migrations/20261224000001_pairing_hardening.sql` to a **new, disposable Supabase project** using the dashboard SQL editor or Supabase CLI. The migration enables RLS on every table and exposes only security-definer RPCs for privileged transitions.
+Apply `migrations/20261224000000_friendly.sql`, then `migrations/20261224000001_pairing_hardening.sql`, then `migrations/20261224000002_turn_authorization.sql` to a **new, disposable Supabase project** using the dashboard SQL editor or Supabase CLI. The migrations enable RLS on every table and expose only security-definer RPCs for privileged transitions. The final migration adds the participant-only approved-session lookup used by the TURN issuer and publishes pairing events for Realtime.
 
 ## Authentication
 
@@ -21,7 +21,7 @@ Supabase Auth, PostgreSQL, and Realtime are control-plane services only. Realtim
 
 ## TURN credentials edge function
 
-`functions/turn-credentials` issues 10-minute credentials for a **separately operated coturn server** configured with `use-auth-secret`. It verifies the user's JWT and requires an approved pairing through RLS. Configure these function secrets in Supabase:
+`functions/turn-credentials` issues 10-minute credentials for a **separately operated coturn server** configured with `use-auth-secret`. It verifies the user's JWT and requires an approved pairing through the participant-only `list_approved_pairing_sessions` RPC (the hardening migration deliberately revokes direct pairing-table reads). Configure these function secrets in Supabase:
 
 - `TURN_AUTH_SECRET`: the long random secret shared only with coturn.
 - `TURN_URLS`: comma-separated `turn:`/`turns:` URIs.

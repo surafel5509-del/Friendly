@@ -5,6 +5,7 @@ import app.friendly.domain.PairingInvite
 import app.friendly.domain.TunnelProfile
 import app.friendly.network.GatewayConfig
 import app.friendly.network.PairingSession
+import app.friendly.network.ProviderGatewayConfig
 import app.friendly.network.ProviderGatewayUnavailableException
 import app.friendly.network.SupabaseApi
 import app.friendly.network.SupabaseRealtimeClient
@@ -31,8 +32,8 @@ class PairingRepository @Inject constructor(
 ) {
     private val codeGenerator = PairingCodeGenerator()
 
-    /** A verified public gateway configuration is required; no mock provider is accepted. */
-    suspend fun createInvite(gateway: GatewayConfig?): PairingInvite {
+    /** An independently operated gateway configuration is required; no mock provider is accepted. */
+    suspend fun createInvite(gateway: ProviderGatewayConfig?): PairingInvite {
         if (gateway == null) throw ProviderGatewayUnavailableException()
         val token = auth.ensureValidAccessToken()
         val identity = identities.getOrCreate()
@@ -158,9 +159,9 @@ class PairingRepository @Inject constructor(
         else -> emptyList()
     }
 
-    private fun GatewayConfig.toMap(): Map<String, Any?> = mapOf(
+    private fun ProviderGatewayConfig.toMap(): Map<String, Any?> = mapOf(
         "public_key" to publicKey,
-        "endpoint_host" to endpointHost,
+        "endpoint_host" to normalizedEndpointHost,
         "endpoint_port" to endpointPort,
         "gateway_address" to gatewayAddress,
         "dns_servers" to dnsServers,

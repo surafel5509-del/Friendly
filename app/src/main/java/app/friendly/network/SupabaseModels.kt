@@ -43,6 +43,36 @@ data class GatewayConfig(
     val mtu: Int = 1420
 )
 
+/** Public configuration supplied by an independently operated, authorized WireGuard gateway. */
+data class ProviderGatewayConfig(
+    val publicKey: String,
+    val endpointHost: String,
+    val endpointPort: Int,
+    val gatewayAddress: String = "10.77.0.1/32",
+    val dnsServers: List<String> = listOf("1.1.1.1", "2606:4700:4700::1111"),
+    val allowedIps: List<String> = listOf("0.0.0.0/0", "::/0"),
+    val mtu: Int = 1420
+) {
+    init {
+        require(publicKey.matches(Regex("^[A-Za-z0-9+/]{43}=$"))) { "Invalid gateway WireGuard public key" }
+        require(endpointHost.isNotBlank() && endpointHost.none { it.isWhitespace() } && !endpointHost.contains("://")) {
+            "Enter a gateway host or IP without a URL scheme"
+        }
+        require(!(endpointHost.startsWith("[") || endpointHost.endsWith("]")) ||
+            (endpointHost.startsWith("[") && endpointHost.endsWith("]"))) {
+            "IPv6 endpoint brackets must be balanced"
+        }
+        require(endpointPort in 1..65535) { "Invalid gateway port" }
+        require(gatewayAddress.isNotBlank()) { "Gateway tunnel address is required" }
+        require(dnsServers.isNotEmpty() && dnsServers.all { it.isNotBlank() }) { "DNS servers are required" }
+        require(allowedIps.isNotEmpty() && allowedIps.all { it.isNotBlank() }) { "Allowed IPs are required" }
+        require(mtu in 576..65535) { "Invalid MTU" }
+    }
+
+    val normalizedEndpointHost: String
+        get() = endpointHost.removePrefix("[").removeSuffix("]")
+}
+
 @Serializable
 data class DeviceRecord(
     val id: String,

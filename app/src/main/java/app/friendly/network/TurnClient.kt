@@ -63,6 +63,7 @@ class TurnClient @Inject constructor() {
                 }
             }
 
+            val credentialKey = TurnCrypto.longTermCredentialKey(username, actualRealm, password)
             transaction = StunCodec.transactionId()
             val attributes = mutableListOf(
                 StunCodec.Attribute(0x0019, byteArrayOf(17, 0, 0, 0)),
@@ -73,7 +74,7 @@ class TurnClient @Inject constructor() {
             )
             val unsigned = StunCodec.message(0x0003, transaction, attributes)
             val integrityInput = StunCodec.withHeaderLength(unsigned, unsigned.size - 20 + 24)
-            attributes += StunCodec.Attribute(0x0008, hmac(password, integrityInput))
+            attributes += StunCodec.Attribute(0x0008, hmac(credentialKey, integrityInput))
             val request = StunCodec.message(0x0003, transaction, attributes, fingerprint = true)
             val response = exchange(socket, serverHost, serverPort, request)
             val message = StunCodec.parse(response.first)
@@ -82,7 +83,7 @@ class TurnClient @Inject constructor() {
                 ?: throw IllegalStateException("TURN allocation response is not integrity protected")
             val responseIntegrityInput = StunCodec.messageIntegrityInput(response.first)
                 ?: throw IllegalStateException("Invalid TURN integrity response")
-            check(MessageDigest.isEqual(expectedIntegrity, hmac(password, responseIntegrityInput))) {
+            check(MessageDigest.isEqual(expectedIntegrity, hmac(credentialKey, responseIntegrityInput))) {
                 "TURN response authentication failed"
             }
             check(message.type == 0x0103) { "TURN allocation failed (type ${message.type})" }
@@ -106,9 +107,9 @@ class TurnClient @Inject constructor() {
         return bytes to StunCodec.parse(bytes)
     }
 
-    private fun hmac(password: String, input: ByteArray): ByteArray {
+    private fun hmac(key: ByteArray, input: ByteArray): ByteArray {
         val mac = Mac.getInstance("HmacSHA1")
-        mac.init(SecretKeySpec(password.toByteArray(), "HmacSHA1"))
+        mac.init(SecretKeySpec(key, "HmacSHA1"))
         return mac.doFinal(input)
     }
 }

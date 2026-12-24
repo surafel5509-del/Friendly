@@ -54,6 +54,10 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
     val context = LocalContext.current
     var showAccount by rememberSaveable { mutableStateOf(false) }
     var showJoinForm by rememberSaveable { mutableStateOf(false) }
+    var showGatewayForm by rememberSaveable { mutableStateOf(false) }
+    var gatewayPublicKey by rememberSaveable { mutableStateOf("") }
+    var gatewayEndpointHost by rememberSaveable { mutableStateOf("") }
+    var gatewayEndpointPort by rememberSaveable { mutableStateOf("51820") }
     var sessionId by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
@@ -90,9 +94,17 @@ fun ConnectScreen(viewModel: ConnectViewModel = hiltViewModel()) {
         }
         item {
             PremiumCard {
-                SectionHeading("Share My Internet", "Provider mode")
-                Text("A stock Android phone cannot provide rootless kernel forwarding/NAT for another device. This build does not pretend otherwise.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionHeading("Share My Internet", "Provider and external gateway")
+                Text("A stock Android phone cannot provide rootless kernel forwarding/NAT for another device. You can create an invite for a separately operated, authorized WireGuard gateway instead; this phone is not represented as the forwarding gateway.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(onClick = viewModel::checkProviderCapability, modifier = Modifier.padding(top = 16.dp)) { Text("Why is provider mode unavailable?") }
+                OutlinedButton(onClick = { showGatewayForm = !showGatewayForm }, modifier = Modifier.padding(top = 8.dp)) { Text("Create external gateway invite") }
+                if (showGatewayForm) {
+                    Text("Enter only the gateway's public configuration. Never enter a gateway or device private key.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
+                    OutlinedTextField(value = gatewayPublicKey, onValueChange = { gatewayPublicKey = it }, label = { Text("Gateway WireGuard public key") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                    OutlinedTextField(value = gatewayEndpointHost, onValueChange = { gatewayEndpointHost = it }, label = { Text("Gateway host or IP") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                    OutlinedTextField(value = gatewayEndpointPort, onValueChange = { gatewayEndpointPort = it }, label = { Text("Gateway UDP port") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true)
+                    Button(onClick = { viewModel.createProviderInvite(gatewayPublicKey, gatewayEndpointHost, gatewayEndpointPort) }, enabled = !state.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Create pairing invite") }
+                }
             }
         }
         item {
@@ -160,9 +172,12 @@ private fun PairingSessionCard(session: PairingSession, auth: AuthUiState, viewM
             Button(onClick = viewModel::approve, modifier = Modifier.fillMaxWidth()) { Text("Approve connection") }
             OutlinedButton(onClick = viewModel::revoke, modifier = Modifier.padding(top = 8.dp)) { Text("Reject") }
         }
-        if (session.status == "APPROVED") {
+        if (session.status == "APPROVED" && auth.user?.id == session.receiverId) {
             Text("The provider approved this session. Android VPN consent is next.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = viewModel::requestConnection, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Connect with VPN") }
+        }
+        if (session.status == "APPROVED" && auth.user?.id == session.providerId) {
+            Text("Approved. The paired receiver can now request a VPN connection through the external gateway.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OutlinedButton(onClick = viewModel::revoke, modifier = Modifier.padding(top = 8.dp)) { Text("Cancel pairing") }
     }

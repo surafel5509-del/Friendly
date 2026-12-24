@@ -41,22 +41,22 @@ Deno.serve(async (request) => {
   }
 
   try {
-    // Verify the end-user JWT with Auth and use that same JWT for the RLS-protected
-    // pairing query. No service-role credential is needed or accepted here.
+    // Verify the end-user JWT with Auth and use that same JWT for the participant-only
+    // approved-session RPC. No service-role credential is needed or accepted here.
     const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: publishableKey, Authorization: authorization },
     });
     if (!userResponse.ok) return json({ error: "Authentication required" }, 401);
-    const user = await userResponse.json();
+    await userResponse.json();
 
-    const query = new URLSearchParams({
-      select: "id",
-      status: "eq.APPROVED",
-      or: `(provider_id.eq.${user.id},receiver_id.eq.${user.id})`,
-      limit: "1",
-    });
-    const pairingResponse = await fetch(`${supabaseUrl}/rest/v1/pairing_sessions?${query}`, {
-      headers: { apikey: publishableKey, Authorization: authorization },
+    const pairingResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/list_approved_pairing_sessions`, {
+      method: "POST",
+      headers: {
+        apikey: publishableKey,
+        Authorization: authorization,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
     });
     if (!pairingResponse.ok) return json({ error: "Could not authorize pairing" }, 403);
     const sessions = await pairingResponse.json();
