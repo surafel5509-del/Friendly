@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -136,7 +137,7 @@ private fun ConnectionOrb(status: ConnectionStatus, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun Metric(label: String, value: String) {
+private fun RowScope.Metric(label: String, value: String) {
     Column(modifier = Modifier.weight(1f)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)

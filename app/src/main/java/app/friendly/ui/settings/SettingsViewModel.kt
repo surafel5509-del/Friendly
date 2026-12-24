@@ -22,12 +22,12 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val preferences: AppPreferences,
+    private val appPreferences: AppPreferences,
     private val auth: AuthRepository,
     private val connection: WireGuardConnectionManager,
     providerCapability: ProviderGatewayCapability
 ) : ViewModel() {
-    val preferences = preferences.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, app.friendly.data.preferences.PreferencesSnapshot())
+    val preferences = appPreferences.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, app.friendly.data.preferences.PreferencesSnapshot())
     val authState = auth.state
     val connectionState = connection.state
     val isConfigured get() = auth.isConfigured
@@ -49,24 +49,24 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
-    fun setTheme(mode: ThemeMode) = viewModelScope.launch { preferences.setTheme(mode) }
-    fun setNotifications(enabled: Boolean) = viewModelScope.launch { preferences.setNotifications(enabled) }
+    fun setTheme(mode: ThemeMode) = viewModelScope.launch { appPreferences.setTheme(mode) }
+    fun setNotifications(enabled: Boolean) = viewModelScope.launch { appPreferences.setNotifications(enabled) }
     fun setAutoReconnect(enabled: Boolean) {
         connection.autoReconnect = enabled
-        viewModelScope.launch { preferences.setAutoReconnect(enabled) }
+        viewModelScope.launch { appPreferences.setAutoReconnect(enabled) }
     }
     fun setDataLimit(value: String) = viewModelScope.launch {
         val bytes = value.trim().toLongOrNull()
         if (bytes == null || bytes < 0) _message.value = "Enter a non-negative number of bytes, or 0 for no limit"
         else {
-            preferences.setDataLimit(bytes)
+            appPreferences.setDataLimit(bytes)
             _message.value = "Data limit saved"
         }
     }
     fun setDeviceName(value: String) = viewModelScope.launch {
         if (value.isBlank()) _message.value = "Device name cannot be empty"
         else {
-            preferences.setDeviceName(value)
+            appPreferences.setDeviceName(value)
             _message.value = "Device name saved"
         }
     }

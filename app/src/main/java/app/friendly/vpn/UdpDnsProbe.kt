@@ -1,6 +1,9 @@
 package app.friendly.vpn
 
+import android.content.Context
+import android.net.ConnectivityManager
 import android.net.Network
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
@@ -10,9 +13,13 @@ import javax.inject.Singleton
 
 /** A real DNS-over-UDP probe bound to the selected VPN network. It is not a QUIC test. */
 @Singleton
-class UdpDnsProbe @Inject constructor() {
+class UdpDnsProbe @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
     suspend fun probe(network: Network): Boolean = runCatching {
-        val dnsServer = network.dnsServers.firstOrNull()?.hostAddress ?: "8.8.8.8"
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val dnsServers = connectivity?.getLinkProperties(network)?.dnsServers.orEmpty()
+        val dnsServer = dnsServers.firstOrNull()?.hostAddress ?: "8.8.8.8"
         val id = ByteArray(2).also { SecureRandom().nextBytes(it) }
         val name = "connectivitycheck.gstatic.com"
         val query = mutableListOf<Byte>()
@@ -33,8 +40,10 @@ class UdpDnsProbe @Inject constructor() {
             val packet = DatagramPacket(response, response.size)
             socket.receive(packet)
             val data = packet.data.copyOf(packet.length)
-            data.size >= 12 && data[0] == id[0] && data[1] == id[1] &&
-                (data[2].toInt() and 0x80) != 0 && (data[3].toInt() and 0x0f) == 0
+            if (data.size < 12 || data[0] != id[0] || data[1] != id[1]) return@use false
+            val flags = ((data[2].toInt() and 0xff) shl 8) or (data[3].toInt() and 0xff)
+            val answers = ((data[6].toInt() and 0xff) shl 8) or (data[7].toInt() and 0xff)
+            (flags and 0x8000) != 0 && (flags and 0x000f) == 0 && answers > 0
         }
     }.getOrDefault(false)
 }

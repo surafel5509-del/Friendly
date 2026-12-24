@@ -19,24 +19,24 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     connection: WireGuardConnectionManager,
     sessions: ConnectionSessionRepository,
-    devices: DeviceRepository,
+    deviceRepository: DeviceRepository,
     auth: AuthRepository,
-    preferences: AppPreferences
+    appPreferences: AppPreferences
 ) : ViewModel() {
     val connectionState = connection.state
     val recentSessions = sessions.recent.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val devices = devices.devices.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val devices = deviceRepository.devices.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val authState = auth.state
-    val preferences = preferences.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, app.friendly.data.preferences.PreferencesSnapshot())
+    val preferences = appPreferences.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, app.friendly.data.preferences.PreferencesSnapshot())
 
     init {
         viewModelScope.launch {
             auth.restoreSession()
-            if (auth.state.value.user != null) runCatching { devices.refreshDevices() }
+            if (auth.state.value.user != null) runCatching { deviceRepository.refreshDevices() }
         }
     }
 
     fun refreshDevices() = viewModelScope.launch {
-        runCatching { devices.refreshDevices() }
+        runCatching { deviceRepository.refreshDevices() }
     }
 }

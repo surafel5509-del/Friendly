@@ -9,6 +9,7 @@ import app.friendly.domain.ConnectionStateData
 import app.friendly.domain.ConnectionStatus
 import app.friendly.domain.TunnelProfile
 import app.friendly.domain.UsageStatistics
+import app.friendly.domain.UsageSnapshot
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -167,15 +168,14 @@ class WireGuardConnectionManager @Inject constructor(
         }
     }
 
-    private suspend fun awaitVerifiedStats() {
-        var last: app.friendly.domain.UsageSnapshot? = null
-        repeat(10) {
+    private suspend fun awaitVerifiedStats(): UsageSnapshot {
+        for (attempt in 0 until 10) {
             val statistics = backend.getStatistics(tunnel)
             val handshake = statistics.peers().maxOfOrNull { peer ->
                 statistics.peer(peer)?.latestHandshakeEpochMillis ?: 0L
             } ?: 0L
-            last = usage.update(statistics.totalRx(), statistics.totalTx(), System.currentTimeMillis(), handshake)
-            if (handshake > 0L && statistics.totalRx() + statistics.totalTx() > 0L) return last!!
+            val snapshot = usage.update(statistics.totalRx(), statistics.totalTx(), System.currentTimeMillis(), handshake)
+            if (handshake > 0L && statistics.totalRx() + statistics.totalTx() > 0L) return snapshot
             delay(500L)
         }
         throw IllegalStateException("WireGuard handshake or traffic counters did not confirm the data path")
