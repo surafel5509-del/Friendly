@@ -19,7 +19,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     connection: WireGuardConnectionManager,
     sessions: ConnectionSessionRepository,
-    deviceRepository: DeviceRepository,
+    private val deviceRepository: DeviceRepository,
     auth: AuthRepository,
     appPreferences: AppPreferences
 ) : ViewModel() {
